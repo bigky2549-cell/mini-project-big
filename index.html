@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIG3349 | COMMAND CENTER</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Kanit:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00f2ff; --danger: #ff0055; --card-bg: rgba(22, 27, 43, 0.7); }
+        * { box-sizing: border-box; }
+        
+        body { 
+            margin: 0; 
+            /* ใส่รูป Background ของคุณที่นี่ */
+            background: linear-gradient(rgba(11, 15, 26, 0.8), rgba(11, 15, 26, 0.8)), 
+                        url('https://scontent.fphs4-1.fna.fbcdn.net/v/t39.30808-6/487241043_122232295580027161_4939571037839834002_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=f727a1&_nc_eui2=AeHNlqwhEaNM_ZhMdxvZO3LUwfbcS4cSny_B9txLhxKfL2k8uocoCZ4R_FYTkKU8BgN4ezNkpMCWpmGIH1vag_RD&_nc_ohc=FRaA-VKBH8EQ7kNvwGpQrFz&_nc_oc=AdmgiKZYrRxnJwpFQgBSUfvoiBxccW4d0yUORJbiUu4nbNnxf7aKzW8_Hssd9CWxez9PoX9ZFoeE32vk996EJzcF&_nc_zt=23&_nc_ht=scontent.fphs4-1.fna&_nc_gid=KnopMr2G8UJnpDZB3EMRJg&oh=00_Aftc-RuFRVglBc7tVIozgYw-QXSiteRUz_ENHNuopjAa2A&oe=698DF349');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: white; 
+            font-family: 'Kanit', sans-serif; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* Sidebar แบบโปร่งแสง */
+        .sidebar { 
+            width: 260px; 
+            background: rgba(14, 18, 31, 0.8); 
+            backdrop-filter: blur(15px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1); 
+            padding: 30px 20px; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        
+        .web-title { font-family: 'Orbitron'; font-size: 1.4rem; color: var(--primary); text-shadow: 0 0 10px var(--primary); margin-bottom: 30px; text-align: center; }
+        
+        .user-profile { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .user-img { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--primary); box-shadow: 0 0 20px var(--primary); object-fit: cover; margin-bottom: 15px; }
+        .user-name { font-family: 'Orbitron'; font-size: 0.9rem; color: white; margin-bottom: 5px; }
+        .user-role { font-size: 0.7rem; color: #64748b; letter-spacing: 2px; }
+
+        .nav-item { padding: 15px 20px; margin-bottom: 10px; border-radius: 12px; color: #94a3b8; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px; }
+        .nav-item:hover { background: rgba(255, 255, 255, 0.05); }
+        .nav-item.active { background: rgba(0, 242, 255, 0.2); color: var(--primary); border-left: 4px solid var(--primary); }
+
+        .main { flex: 1; padding: 40px; overflow-y: auto; background: rgba(0,0,0,0.2); }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Card ดีไซน์กระจกฝ้า */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+        .card { 
+            background: var(--card-bg); 
+            backdrop-filter: blur(10px);
+            border-radius: 20px; 
+            padding: 25px; 
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        
+        .card-label { font-family: 'Orbitron'; font-size: 0.7rem; color: #94a3b8; letter-spacing: 2px; margin-bottom: 20px; }
+        .big-num { font-family: 'Orbitron'; font-size: 3.5rem; color: var(--primary); text-shadow: 0 0 15px rgba(0, 242, 255, 0.5); }
+
+        .v-bar-bg { width: 45px; height: 150px; background: rgba(0,0,0,0.3); border-radius: 8px; overflow: hidden; position: relative; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .v-bar-fill { width: 100%; position: absolute; bottom: 0; background: linear-gradient(0deg, #0072ff, #00f2ff); transition: height 1s; }
+
+        .control-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; }
+        
+        .switch { position: relative; width: 60px; height: 32px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #0b101a; border-radius: 34px; transition: 0.4s; }
+        .slider:before { content: ""; position: absolute; height: 24px; width: 24px; left: 4px; bottom: 4px; background: white; transition: 0.4s; border-radius: 50%; }
+        input:checked + .slider { background: var(--primary); }
+        input:checked + .slider:before { transform: translateX(28px); }
+
+        .terminal { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); border-radius: 15px; padding: 20px; font-family: 'monospace'; height: 500px; overflow-y: auto; color: #00ff9d; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="web-title">BIG3349</div>
+        <div class="user-profile">
+            <img src="https://scontent.fphs4-1.fna.fbcdn.net/v/t39.30808-1/481204716_1790383605053150_5299790005385434836_n.jpg?stp=dst-jpg_s200x200_tt6&_nc_cat=111&ccb=1-7&_nc_sid=e99d92&_nc_eui2=AeHI97LRCTV4XK68EoG6xhvIYFxi8UguDdxgXGLxSC4N3HozHvLMxKOxzspPfmOcc7Af2q0o6FyiT73-PaIk-GE7&_nc_ohc=-LZlKYDm4IwQ7kNvwEj-pOL&_nc_oc=Adk4hPP0I5753sIJykotigxSUWRWRqpC3smOm0su-MYemvDsa5dmqxqShzL3z7ZZLWDzz5WKlw5eV9zaOEq63G9X&_nc_zt=24&_nc_ht=scontent.fphs4-1.fna&_nc_gid=GDYzOfpw6EX_v-A2xFBEvg&oh=00_Afu3D1zIS6i8o3-jtNNPhCaDxIic3vOSej41v5E2npkkuQ&oe=698E0D82" class="user-img">
+            <div class="user-name">BIG3349</div>
+            <div class="user-role">SYSTEM ENGINEER</div>
+        </div>
+        <div class="nav-item active" onclick="showPage('dashboard', this)"><span>📊</span> Dashboard</div>
+        <div class="nav-item" onclick="showPage('logs', this)"><span>📜</span> Activity Logs</div>
+    </div>
+
+    <div class="main">
+        <div id="dashboard" class="page active">
+            <h2 style="margin-bottom: 30px; font-family:'Orbitron'; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">SYSTEM <span style="color:var(--primary)">STATUS</span></h2>
+            <div class="grid">
+                <div class="card">
+                    <div class="card-label">WATER DISTANCE</div>
+                    <div style="display: flex; align-items: center; gap: 30px;">
+                        <div class="v-bar-bg"><div class="v-bar-fill" id="water-bar" style="height: 0%"></div></div>
+                        <div>
+                            <div class="big-num" id="dist-val">--</div>
+                            <div style="color:#94a3b8; font-size: 0.8rem;">CENTIMETERS</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">ENVIRONMENT</div>
+                    <div style="margin-bottom: 25px;">
+                        <span style="color: #94a3b8; font-size: 0.7rem;">LIGHT INTENSITY</span>
+                        <div style="font-size: 2rem; font-family: 'Orbitron'; color: var(--primary);" id="ldr-val">--</div>
+                    </div>
+                    <div>
+                        <span style="color: #94a3b8; font-size: 0.7rem;">GAS SENSOR</span>
+                        <div id="gas-status" style="font-family: 'Orbitron'; font-size: 1.2rem; margin-top: 5px;">SAFE</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">QUICK CONTROL</div>
+                    <div class="control-row">
+                        <span>ROOM LIGHT</span>
+                        <label class="switch">
+                            <input type="checkbox" id="sw-light" onchange="ctrl('light', this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="logs" class="page">
+            <h2 style="font-family:'Orbitron'; color:var(--primary)">SYSTEM ACTIVITY LOGS</h2>
+            <div class="terminal" id="terminal-log">
+                <div style="color:#666">-- Starting System Logs --</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // โค้ด JavaScript และ Firebase Config ของคุณยังคงทำงานเหมือนเดิม
+        const firebaseConfig = {
+            apiKey: "AIzaSyDVK0e02FBue3EW0e7JqbCKPe6YE7zREqE",
+            authDomain: "mini-project-2fa5e.firebaseapp.com",
+            databaseURL: "https://mini-project-2fa5e-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "mini-project-2fa5e",
+            storageBucket: "mini-project-2fa5e.appspot.com",
+            messagingSenderId: "336990756770",
+            appId: "1:336990756770:web:73753e5604463516879cfb"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function showPage(pageId, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            el.classList.add('active');
+        }
+
+        db.ref("room").on("value", (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                const d = data.distance || 0;
+                document.getElementById("dist-val").innerText = Math.round(d);
+                document.getElementById("water-bar").style.height = Math.max(0, Math.min(100, (1-(d/50))*100)) + "%";
+                document.getElementById("ldr-val").innerText = data.light || "0";
+                const gas = data.gas;
+                const gStat = document.getElementById("gas-status");
+                gStat.innerText = (gas == 1) ? "⚠️ DANGER" : "SAFE";
+                gStat.style.color = (gas == 1) ? "#ff0055" : "#00f2ff";
+            }
+        });
+
+        db.ref("control").on("value", (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                document.getElementById("sw-light").checked = (data.light === "ON");
+            }
+        });
+
+        function ctrl(path, el) {
+            const cmd = el.checked ? "ON" : "OFF";
+            db.ref("control/" + path).set(cmd);
+        }
+    </script>
+</body>
+</html>
